@@ -27,7 +27,17 @@ Experimental **Lilu** kernel extension (`GLKGraphicsPatch.kext`) attempting to b
 
 ## OpenCore `config.plist` Flags & References
 
-### 1. Kernel & Debug `boot-args` (`NVRAM -> Add -> 7C436110-AB2A-4BBB-A880-FE41995C9F82`)
+### Complete `boot-args` Strings Used
+- **Stable 4K DisplayPort mode (no artifacts):**
+  ```text
+  -v debug=0x100 keepsyms=1 npci=0x3000 PCIRootUID=0 -pmap_pcid_disable lilucpu=9 -nopsr -glkdbg
+  ```
+- **Experimental Metal mode (with `GLKGraphicsPatch` acceleration):**
+  ```text
+  -v debug=0x100 keepsyms=1 npci=0x3000 PCIRootUID=0 -pmap_pcid_disable lilucpu=9 -nopsr -glkdbg -glkaccel
+  ```
+
+### 1. Kernel, Lilu & Debug `boot-args` (`NVRAM -> Add -> 7C436110-AB2A-4BBB-A880-FE41995C9F82`)
 
 | Flag / Property | Purpose | Reference / Source |
 | :--- | :--- | :--- |
@@ -35,6 +45,9 @@ Experimental **Lilu** kernel extension (`GLKGraphicsPatch.kext`) attempting to b
 | `npci=0x3000 PCIRootUID=0` | PCI resource allocation & root bridge UID for Gemini Lake ACPI | Standard OpenCore / Chameleon PCI flags |
 | `-pmap_pcid_disable -nopsr` | XNU stability flags for Gemini Lake / Goldmont Plus | Community Goldmont Plus / Wyse 5070 bring-up |
 | `lilucpu=9` | Spoof CPU generation to Kaby Lake (9) for Lilu/WhateverGreen | [Acidanthera Lilu](https://github.com/acidanthera/Lilu) |
+| `-liludbgall` | Enable verbose debug logging across Lilu and all plugins (requires DEBUG `Lilu.kext`) | [Acidanthera Lilu](https://github.com/acidanthera/Lilu) |
+| `-igfxvesa` | Force VESA/UEFI framebuffer during initial macOS installation | [Acidanthera WhateverGreen](https://github.com/acidanthera/WhateverGreen) |
+| `-nodisplaysleepDC6` | Prevent deep display DC6 sleep states on unsupported Intel Gen9 LP | [WhateverGreen](https://github.com/acidanthera/WhateverGreen) / [`3CatSpam/GLKFBPatch`](https://github.com/3CatSpam/macOS-Mojave-Gemini-Lake-Kext) |
 | `csr-active-config = 67000000` (`ZwAAAA==`) | Disable SIP (kext signing, filesystem, debugging) + add `csr-active-config` to `NVRAM -> Delete` | [Dortania OpenCore Post-Install](https://dortania.github.io/OpenCore-Post-Install/) |
 
 ### 2. `DeviceProperties -> Add -> PciRoot(0x0)/Pci(0x2,0x0)` (IGPU)
@@ -54,7 +67,7 @@ Experimental **Lilu** kernel extension (`GLKGraphicsPatch.kext`) attempting to b
 | `-glkaccel` | Enables `AppleIntelKBLGraphics` attachment (with RPCS, PPAT, MOCS, GT WA, BMI2). Without it, `IntelAccelerator::probe` is blocked for clean 4K framebuffer mode. | `src/kern_start.cpp` (adapted from `-glkfbaccel` in `3CatSpam/GLKFBPatch`) |
 | `-glkoff` / `-glkdbg` / `-glkbeta` | Standard Lilu plugin disable/debug/beta flags | [Acidanthera Lilu](https://github.com/acidanthera/Lilu) |
 | `-glkfbnobmi2` / `-glkfbnoavxalert` | Disable BMI2 `#UD` trap emulation or AVX missing alerts | [`3CatSpam/GLKFBPatch`](https://github.com/3CatSpam/macOS-Mojave-Gemini-Lake-Kext) |
-| `-yTileDisable`, `disableRC`, `DisableHigherWMLevels` | Built-in `AppleIntelKBLGraphicsFramebuffer` flags tested to isolate scanout vs shader artifacts (discovered via `strings` on `12.7.6` kext) | `AppleIntelKBLGraphicsFramebuffer` (`18.0.8`) |
+| `-yTileDisable`, `-disablegfxfirmware`, `disableRC`, `DisableHigherWMLevels` | Built-in `AppleIntelKBLGraphicsFramebuffer` flags tested/discovered via `strings` on `12.7.6` kext | `AppleIntelKBLGraphicsFramebuffer` (`18.0.8`) |
 
 ---
 
